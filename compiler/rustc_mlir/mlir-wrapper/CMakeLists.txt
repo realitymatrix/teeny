@@ -78,6 +78,7 @@ set(WRAPPER_SOURCES
     triton/backend/CudaBackend.cpp
     triton/backend/CpuBackend.cpp
     triton/backend/RiscvBackend.cpp
+    triton/backend/X86Backend.cpp
     triton/backend/UpliftWhileToFor.cpp
 )
 
