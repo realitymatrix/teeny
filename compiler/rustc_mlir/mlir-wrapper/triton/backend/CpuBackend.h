@@ -150,6 +150,10 @@ protected:
   /// with a Zvl<N>b feature, and 0 when the target has no RVV.
   unsigned rvvMinVlen() const;
 
+  /// Width in bits of the x86 shuffles tt.gather can use: 256 with AVX2, 128
+  /// with SSSE3, 0 on other targets.
+  unsigned x86ShuffleBits() const;
+
   std::optional<Error> addCpuPass(PassManager &pm, CpuPass pass, bool arg0,
                                   bool arg1);
 
