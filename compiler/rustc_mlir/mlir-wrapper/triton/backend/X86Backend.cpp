@@ -129,6 +129,11 @@ std::unique_ptr<llvm::TargetMachine> X86Backend::createTargetMachine() {
   // PIC: makeBIN links the object into a shared library. O3 codegen: these
   // are hot loops and compile time is cached per kernel.
   llvm::TargetOptions opts;
+  // Fuse a multiply feeding an add into one FMA, as GPU backends do by default.
+  // It rounds once instead of twice. TEENYC_X86_NO_FMA=1 keeps them separate.
+  if (!std::getenv("TEENYC_X86_NO_FMA")) {
+    opts.AllowFPOpFusion = llvm::FPOpFusion::Fast;
+  }
   std::unique_ptr<llvm::TargetMachine> tm(target->createTargetMachine(
       triple, llvmCpu(), llvmFeatures(), opts, llvm::Reloc::PIC_, std::nullopt,
       llvm::CodeGenOptLevel::Aggressive));
