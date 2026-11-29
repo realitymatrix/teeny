@@ -50,10 +50,14 @@ pub(crate) fn resolve(sess: &Session) -> (CompileOptions, &'static str, Vec<CStr
             let (options, keep_alive) = resolve_riscv(sess);
             (options, "riscv", keep_alive)
         }
+        Arch::X86_64 => {
+            let (options, keep_alive) = resolve_x86(sess);
+            (options, "x86", keep_alive)
+        }
         other => sess.dcx().fatal(format!(
             "the `mlir` codegen backend does not support target architecture `{}`; supported \
              architectures are `nvptx64` (via the `nvptx64-nvidia-cuda` target) and \
-             `riscv32`/`riscv64` (via the `riscv64-generic` target)",
+             `riscv32`/`riscv64` (via the `riscv64-generic` target) and `x86_64` (via the \n             `x86_64-teeny-kernel` target)",
             other.desc(),
         )),
     }
@@ -132,6 +136,34 @@ fn resolve_riscv(sess: &Session) -> (CompileOptions, Vec<CString>) {
     options.data.riscv.debug =
         tracing::enabled!(target: crate::mlir::LOG_TARGET, tracing::Level::TRACE);
 
+    let mut keep_alive = vec![cpu_c, features_c];
+    keep_alive.extend(triple_c);
+    (options, keep_alive)
+}
+
+/// x86-64: `-C target-cpu` is a real LLVM cpu name and passes straight
+/// through (the target spec defaults it to `x86-64-v3`); features are the
+/// spec's plus `-C target-feature`, as for RISC-V.
+fn resolve_x86(sess: &Session) -> (CompileOptions, Vec<CString>) {
+    let cpu = crate::llvm_util::target_cpu(sess);
+    let cpu_c = CString::new(cpu).unwrap_or_else(|_| {
+        sess.dcx().fatal(format!("`-C target-cpu` value `{cpu}` contains a NUL byte"))
+    });
+    let triple_c = CString::new(sess.target.llvm_target.as_ref()).ok();
+    let features_c = CString::new(crate::llvm_util::global_llvm_features(sess, false).join(","))
+        .unwrap_or_else(|_| sess.dcx().fatal("x86 target features contain a NUL byte"));
+
+    let mut options = CompileOptions::default_x86();
+    // default_x86() sets the x86 variant of the union.
+    {
+        options.data.x86.cpu = cpu_c.as_ptr();
+        options.data.x86.features = features_c.as_ptr();
+        if let Some(triple_c) = &triple_c {
+            options.data.x86.target_triple = triple_c.as_ptr();
+        }
+        options.data.x86.debug =
+            tracing::enabled!(target: crate::mlir::LOG_TARGET, tracing::Level::TRACE);
+    }
     let mut keep_alive = vec![cpu_c, features_c];
     keep_alive.extend(triple_c);
     (options, keep_alive)

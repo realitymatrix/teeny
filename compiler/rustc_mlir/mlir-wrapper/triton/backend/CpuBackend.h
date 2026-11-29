@@ -55,6 +55,7 @@ enum CpuPass {
   ttcpuir_convert_dot_product,
   ttcpuir_convert_dot_to_amx,
   ttcpuir_convert_dot_to_fma,
+  ttcpuir_convert_dot_to_vnni,
   ttcpuir_convert_dot_generic,
   ttcpuir_convert_dot_to_nanokernel,
   ttcpuir_convert_unsupported_ops,
@@ -149,6 +150,10 @@ protected:
   /// The minimum VLEN, in bits, the target's RVV guarantees: 128 for V, more
   /// with a Zvl<N>b feature, and 0 when the target has no RVV.
   unsigned rvvMinVlen() const;
+
+  /// Width in bits of the x86 shuffles tt.gather can use: 256 with AVX2, 128
+  /// with SSSE3, 0 on other targets.
+  unsigned x86ShuffleBits() const;
 
   std::optional<Error> addCpuPass(PassManager &pm, CpuPass pass, bool arg0,
                                   bool arg1);

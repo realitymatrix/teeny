@@ -73,6 +73,7 @@ pub enum TargetBackend {
     Cuda = 0,
     Rocm = 1,
     Riscv = 2,
+    X86 = 3,
 }
 
 // ---------------------------------------------------------------------------
@@ -214,6 +215,29 @@ impl Default for RiscvCompileOptions {
     }
 }
 
+/// FFI-safe compilation options for the x86-64 backend.
+/// Mirrors `X86CompileOptions` in `X86Backend.h`. `cpu` is a real LLVM cpu
+/// name (`x86-64-v3`, `native`, ...); NULL fields take the backend default.
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct X86CompileOptions {
+    pub target_triple: *const c_char,
+    pub cpu: *const c_char,
+    pub features: *const c_char,
+    pub debug: bool,
+}
+
+impl Default for X86CompileOptions {
+    fn default() -> Self {
+        Self {
+            target_triple: std::ptr::null(),
+            cpu: std::ptr::null(),
+            features: std::ptr::null(),
+            debug: false,
+        }
+    }
+}
+
 /// Union of all per-backend option structs.  Only the member corresponding to
 /// `CompileOptions::backend` may be read.
 ///
@@ -225,6 +249,7 @@ impl Default for RiscvCompileOptions {
 pub union CompileOptionsData {
     pub cuda: CudaCompileOptions,
     pub riscv: RiscvCompileOptions,
+    pub x86: X86CompileOptions,
     // pub rocm:  RocmCompileOptions,  // reserved for future use
 }
 
@@ -252,6 +277,14 @@ impl CompileOptions {
     /// The RISC-V backend is currently a stub (see `RiscvBackend.h`): every
     /// codegen stage returns `Error::NotImplemented`, so this is only useful
     /// for exercising the FFI plumbing today.
+    /// Returns a `CompileOptions` populated with default x86-64 settings.
+    pub fn default_x86() -> Self {
+        Self {
+            backend: TargetBackend::X86,
+            data: CompileOptionsData { x86: X86CompileOptions::default() },
+        }
+    }
+
     pub fn default_riscv() -> Self {
         Self {
             backend: TargetBackend::Riscv,
@@ -271,6 +304,7 @@ mod tests {
         assert_eq!(TargetBackend::Cuda as u32, 0);
         assert_eq!(TargetBackend::Rocm as u32, 1);
         assert_eq!(TargetBackend::Riscv as u32, 2);
+        assert_eq!(TargetBackend::X86 as u32, 3);
     }
 
     #[test]

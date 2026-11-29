@@ -1599,6 +1599,7 @@ supported_targets! {
 
     ("nvptx64-nvidia-cuda", nvptx64_nvidia_cuda),
     ("riscv64-generic", riscv64_generic),
+    ("x86_64-teeny-kernel", x86_64_teeny_kernel),
 
     ("amdgcn-amd-amdhsa", amdgcn_amd_amdhsa),
 
